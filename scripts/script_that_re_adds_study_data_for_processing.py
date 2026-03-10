@@ -1,3 +1,5 @@
+import argparse
+import sys
 from collections import defaultdict
 from itertools import batched
 from pprint import pprint
@@ -17,26 +19,17 @@ def get_studies(*studies: str) -> list[Study]:
             s = Study.objects.get(object_id=study_object_id)
         except Study.DoesNotExist:
             print(f"study `{study_object_id}` does not exist, please provide only valid study ids")
-            exit(1)
+            sys.exit(1)
         
         if s.deleted:
             print(f"study `{study_object_id}` was deleted / retired, plese provide only valid study ids")
-            exit(2)
+            sys.exit(2)
         
         ret.append(s)
     
     return ret
 
 
-# Just modify this list, add those 24 character study ids of the studies you want to rerun processing on
-just_a_list_of_study_ids = [
-    "study_id_1",
-    "study_id_2",
-    "another_study_id",
-    "etc",
-]
-
-studies = get_studies(*just_a_list_of_study_ids)
 
 
 ####################################################################################################
@@ -57,7 +50,7 @@ UPLOAD_FILES_FILTER = [f"/{stream}/" for stream in UPLOAD_FILES_FILTER]
 ALL_DATA_STREAMS_FILTER = [f"/{stream}/" for stream in ALL_DATA_STREAMS]
 
 
-def main():
+def main(studies):
     
     print("\n\n\nThis may take a while\n\n\n")
     
@@ -163,3 +156,18 @@ def summarize_chunked_data(q2: list[tuple[str, int]]):
     print()
     print("chunked files summary:")
     pprint(chunk_info)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(
+        description="Re-add study data for processing"
+    )
+    parser.add_argument(
+        "--study-ids",
+        nargs="+",
+        required=True,
+        help="One or more 24-character study object IDs to reprocess",
+    )
+    args = parser.parse_args()
+    studies = get_studies(*args.study_ids)
+    main(studies)
